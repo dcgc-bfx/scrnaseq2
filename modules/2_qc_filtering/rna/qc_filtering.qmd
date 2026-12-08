@@ -1108,106 +1108,29 @@ ensembl_version = param("ensembl")
 barcode_metadata = sc[[]]
 feature_metadata = sc[[default_assay]][[]]
 
-# These are the human cell cycle genes
-seurat_s_genes = Seurat::cc.genes.updated.2019[["s.genes"]]
-seurat_g2m_genes = Seurat::cc.genes.updated.2019[["g2m.genes"]]
+# Our collection of cell cycle genes. Currently supports human, mouse and zebrafish 
+# but has to be double-checked.
+# All other species: symbols are simply matched while ignoring case
+source("R/cell_cycle_genes.R")
 
-# Find the column with ensembl ids and keep if it contains ensembl ids
-ensembl_id_columns = c("ensembl_id", "ensembl_gene_id", "gene_id", "feature_id")
-ensembl_id_columns = ensembl_id_columns[ensembl_id_columns %in% tolower(colnames(feature_metadata))]
-ensembl_id_columns = purrr::keep(ensembl_id_columns, function(c) {
-  any(grepl("^ENS[A-Z]+[0-9]+$", feature_metadata[[c]]))
-})
-
-if (length(ensembl_id_columns) > 0) {
-  ensembl_column = ensembl_id_columns[1]
+if (species %in% names(seurat_s_genes)) {
+  seurat_s_genes = seurat_s_genes[[species]]
 } else {
-  ensembl_column = NULL
-}
-
-if (!is.null(ensembl_column)) {
-  # Use Ensembl
-  if (species != "homo_sapiens") {
-    # Fetch one-to-one orthologues via Ensembl
-    seurat_s_genes = EnsemblFetchOrthologues(ids=seurat_s_genes,
-                                          symbols=TRUE,
-                                          species1="homo_sapiens",
-                                          species2=species,
-                                          ensembl_version=ensembl_version,
-                                          mart_attributes1=c(ensembl_id1="ensembl_gene_id", 
-                                                            ensembl_symbol1="external_gene_name"),
-                                          mart_attributes2=c(ensembl_id2="ensembl_gene_id", 
-                                                            ensembl_symbol2="external_gene_name"),
-                                          useCache=TRUE)
-    
-    human_symbols = seurat_s_genes %>% dplyr::filter(one_to_one == TRUE) %>% dplyr::pull(ensembl_symbol1)
-    species_ensemblids = seurat_s_genes %>% dplyr::filter(one_to_one == TRUE) %>% dplyr::pull(ensembl_id2)
-    seurat_s_genes = setNames(species_ensemblids, human_symbols)
-    
-    seurat_g2m_genes = EnsemblFetchOrthologues(ids=seurat_g2m_genes,
-                                          symbols=TRUE,
-                                          species1="homo_sapiens",
-                                          species2=species,
-                                          ensembl_version=ensembl_version,
-                                          mart_attributes1=c(ensembl_id1="ensembl_gene_id", 
-                                                            ensembl_symbol1="external_gene_name"),
-                                          mart_attributes2=c(ensembl_id2="ensembl_gene_id", 
-                                                            ensembl_symbol2="external_gene_name"),
-                                          useCache=TRUE)
-    
-    human_symbols = seurat_g2m_genes %>% dplyr::filter(one_to_one == TRUE) %>% dplyr::pull(ensembl_symbol1)
-    species_ensemblids = seurat_g2m_genes %>% dplyr::filter(one_to_one == TRUE) %>% dplyr::pull(ensembl_id2)
-    seurat_g2m_genes = setNames(species_ensemblids, human_symbols)
-  } else {
-    # Fetch ids via Ensembl
-    seurat_s_genes = EnsemblFetchGeneInfo(ids=seurat_s_genes,
-                                          symbols=TRUE,
-                                          species=species,
-                                          ensembl_version=ensembl_version,
-                                          mart_attributes=c(ensembl_id="ensembl_gene_id", 
-                                                            ensembl_symbol="external_gene_name"),
-                                          useCache=TRUE)
-    
-    human_symbols = seurat_s_genes %>% dplyr::pull(ensembl_symbol)
-    human_ensemblids = seurat_s_genes %>% dplyr::pull(ensembl_id)
-    seurat_s_genes = setNames(human_ensemblids, human_symbols)
-    
-    seurat_g2m_genes = EnsemblFetchGeneInfo(ids=seurat_g2m_genes,
-                                          symbols=TRUE,
-                                          species=species,
-                                          ensembl_version=ensembl_version,
-                                          mart_attributes=c(ensembl_id="ensembl_gene_id", 
-                                                            ensembl_symbol="external_gene_name"),
-                                          useCache=TRUE)
-    
-    human_symbols = seurat_g2m_genes %>% dplyr::pull(ensembl_symbol)
-    human_ensemblids = seurat_g2m_genes %>% dplyr::pull(ensembl_id)
-    seurat_g2m_genes = setNames(human_ensemblids, human_symbols)
-  }
-  
-  # Subset feature names
-  idx = match(seurat_s_genes, feature_metadata[, ensembl_column, drop=TRUE])
-  seurat_s_genes = seurat_s_genes[!is.na(idx)]
-  idx = idx[!is.na(idx)]
-  seurat_s_genes = setNames(rownames(feature_metadata)[idx], names(seurat_s_genes))
-  
-  idx = match(seurat_g2m_genes, feature_metadata[, ensembl_column, drop=TRUE])
-  seurat_g2m_genes = seurat_g2m_genes[!is.na(idx)]
-  idx = idx[!is.na(idx)]
-  seurat_g2m_genes = setNames(rownames(feature_metadata)[idx], names(seurat_g2m_genes))
-} else {
-  # Do not use Ensembl
-  
-  # Simply match while ignoring case
+  seurat_s_genes = seurat_s_genes[["homo_sapiens"]]
   idx = match(toupper(seurat_s_genes), toupper(rownames(feature_metadata)))
   seurat_s_genes = seurat_s_genes[!is.na(idx)]
   idx = idx[!is.na(idx)]
-  seurat_s_genes = setNames(rownames(feature_metadata)[idx], seurat_s_genes)
+  seurat_s_genes = rownames(feature_metadata)[idx]
+}
 
+if (species %in% names(seurat_g2m_genes)) {
+  seurat_g2m_genes = seurat_g2m_genes[[species]]
+} else {
+  seurat_g2m_genes = seurat_g2m_genes[["homo_sapiens"]]
   idx = match(toupper(seurat_g2m_genes), toupper(rownames(feature_metadata)))
   seurat_g2m_genes = seurat_g2m_genes[!is.na(idx)]
   idx = idx[!is.na(idx)]
-  seurat_g2m_genes = setNames(rownames(feature_metadata)[idx], seurat_g2m_genes)
+  seurat_g2m_genes = rownames(feature_metadata)[idx]
 }
 
 # Add to Seurat object
@@ -1320,7 +1243,7 @@ Alternatively, the expression of MKI67 (a common G2M phase marker) and PCNA (a c
 
 # Get symbol for MKI67 (G2M phase) and PCNA (S phase) from the gene lists for cell cycle
 # Note: the names of the list values correspond to the human gene symbols and the values to the species-specific gene symbols
-idx = match("MKI67", names(seurat_g2m_genes))
+idx = match("MKI67", toupper(seurat_g2m_genes))
 if (!is.na(idx)) {
   mki67 = seurat_g2m_genes[[idx[1]]]
 } else {
@@ -1328,7 +1251,7 @@ if (!is.na(idx)) {
   CalloutBox(x="Could not find 'MKI67' or its orthologue in the data!", type="warning")
 }
 
-idx = match("PCNA", names(seurat_s_genes))
+idx = match("PCNA", toupper(seurat_s_genes))
 if (!is.na(idx)) {
   pcna = seurat_s_genes[[idx[1]]]
 } else {
