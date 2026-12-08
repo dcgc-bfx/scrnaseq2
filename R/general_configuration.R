@@ -11,8 +11,9 @@ options(dplyr.summarise.inform=FALSE)
 # The total size of all global objects that need to be exported for the future expression for parallel computations
 options(future.globals.maxSize=+Inf)
 
-# The strategy used for parallel computations with future
-options(future.plan="multisession")
+# Default cores for BLAS threading. Currently set to 1 because there does not seem to be a performance gain
+# but may be relevant for very large projects.
+RhpcBLASctl::blas_set_num_threads(1)
 
 # Use v5 assays in Seurat
 options(Seurat.object.assay.version="v5")

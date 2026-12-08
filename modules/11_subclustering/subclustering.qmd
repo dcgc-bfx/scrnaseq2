@@ -78,15 +78,13 @@ source("R/functions_analysis.R")
 # Be verbose or not
 verbose = param("verbose")
 
-# Parallelisation config for all functions that use the future framework
+# Parallelisation config for all functions that use:
+# - Seurat Core C++ functions (just sets the number of cores internally)
+# - the future framework (already spawns workers)
+# - the BiocParallel framework (just sets the number of cores internally)
+if (packageVersion("Seurat") >= "6.0.0") Seurat::setThreads(n=param("cores"), verbose=verbose)
 plan(multisession, workers=param("cores"))
-
-# Parallelisation config for all functions that use the BiocParallel framework
 register(SnowParam(workers=param("cores"), type="SOCK", RNGseed=getOption("random_seed"))) 
-
-# Parallelisation config for BLAS threading. Currently set to 1 because there does not seem to be a performance gain
-# but may be relevant for very large projects.
-RhpcBLASctl::blas_set_num_threads(1)
 
 # DIRECTORIES
 # Module directory 'results' contains all output that should be provided together with the final report of the project
