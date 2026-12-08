@@ -94,6 +94,11 @@ seuratobject_version = packageVersion("SeuratObject")
 # Increase timeout to be patient with Ensembl
 options(timeout = 30000)
 
+# BPCells does not recognize CsparseMatrix yet. Register coercion from BPCells IterableMatrix to CsparseMatrix
+setAs("IterableMatrix", "CsparseMatrix", function(from) {
+  as(from, "dgCMatrix")
+})
+
 ###################
 # Colour palettes #
 ###################
