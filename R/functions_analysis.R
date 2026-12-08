@@ -46,10 +46,10 @@ SumTopN = function(matrix, top_n=50, margin=1, chunk_size=NULL){
             
             if (margin == 2) {
                 # Per barcode
-                if (!is(counts, "dgCMatrix")) counts = as(counts, "dgCMatrix")
+                if (!is(counts, "CsparseMatrix")) counts = as(counts, "CsparseMatrix")
                 totals = Matrix::colSums(counts)
                 
-                # See here: https://stackoverflow.com/questions/59545714/r-matrix-package-meaning-of-the-attributes-in-the-dgcmatrix-class-for-sparse-ma
+                # See here: https://stackoverflow.com/questions/59545714/r-matrix-package-meaning-of-the-attributes-in-the-CsparseMatrix-class-for-sparse-ma
                 d = diff(counts@p) 
                 col_lst = split(as.integer(counts@x)*(-1), rep.int(1:ncol(counts), d))  ## columns to list
                 col_lst = lapply(col_lst, function(x) return(sort(x)*(-1)))
@@ -69,7 +69,7 @@ SumTopN = function(matrix, top_n=50, margin=1, chunk_size=NULL){
                 })
             } else {
                 # Per feature
-                if (!is(counts, "dgCMatrix")) counts = as(counts, "dgCMatrix")
+                if (!is(counts, "CsparseMatrix")) counts = as(counts, "CsparseMatrix")
                 totals = Matrix::rowSums(counts)
                 
                 row_lst = split(as.er(counts@x)*(-1), counts@i) ## rows to list
@@ -101,7 +101,7 @@ SumTopN = function(matrix, top_n=50, margin=1, chunk_size=NULL){
         })
     } else {
         # Convert to sparse matrix
-        if (!is(matrix, "dgCMatrix")) matrix = as(matrix, "dgCMatrix")
+        if (!is(matrix, "CsparseMatrix")) matrix = as(matrix, "CsparseMatrix")
         
         # Per barcode
         if (margin == 2) {
@@ -214,7 +214,7 @@ CalculateMedians = function(matrix, margin=1, chunk_size=NULL, fun=NULL){
         # Analyse columns (per barcode)
         
         # If data is still an on-disk IterableMatrix, convert to sparse matrix
-        if (!is(counts, "dgCMatrix")) counts = as(counts, "dgCMatrix")
+        if (!is(counts, "CsparseMatrix")) counts = as(counts, "CsparseMatrix")
         
         # Apply user-defined function stored in variable 'fun'
         if (!is.null(fun)) counts = fun(counts)
@@ -225,7 +225,7 @@ CalculateMedians = function(matrix, margin=1, chunk_size=NULL, fun=NULL){
         # Analyse rows (per feature)
         
         # If data is still an on-disk IterableMatrix, convert to sparse matrix
-        if (!is(counts, "dgCMatrix")) counts = as(counts, "dgCMatrix")
+        if (!is(counts, "CsparseMatrix")) counts = as(counts, "CsparseMatrix")
         
         # Apply user-defined function stored in variable 'fun'
         if (!is.null(fun)) counts = fun(counts)
@@ -239,7 +239,7 @@ CalculateMedians = function(matrix, margin=1, chunk_size=NULL, fun=NULL){
     progr(type='finish')
   } else {
     # If data is still an on-disk IterableMatrix, convert to sparse matrix
-    if (!is(matrix, "dgCMatrix")) matrix = as(matrix, "dgCMatrix")
+    if (!is(matrix, "CsparseMatrix")) matrix = as(matrix, "CsparseMatrix")
     
     # Apply user-defined function stored in variable 'fun'
     if (!is.null(fun)) matrix = fun(matrix)
@@ -297,7 +297,7 @@ CalculateBoxplotStats = function(matrix, margin=1, chunk_size=NULL){
     progr = progressr::progressor(along=chunks, message=msg)
     boxplot_stats = furrr::future_map_dfr(chunks, function(counts) {
       progr()
-      if (!is(counts, "dgCMatrix")) counts = as(counts, "dgCMatrix")
+      if (!is(counts, "CsparseMatrix")) counts = as(counts, "CsparseMatrix")
       
       if (margin == 1) {
         mds = sparseMatrixStats::rowQuantiles(mt)
@@ -309,7 +309,7 @@ CalculateBoxplotStats = function(matrix, margin=1, chunk_size=NULL){
     progr(type='finish')
   } else {
     # Convert to sparse matrix
-    if (!is(matrix, "dgCMatrix")) matrix = as(matrix, "dgCMatrix")
+    if (!is(matrix, "CsparseMatrix")) matrix = as(matrix, "CsparseMatrix")
     
     # Calculate medians
     if (margin == 1) {
@@ -389,7 +389,7 @@ CalculateModuleScoreUCell = function(matrix, features, chunk_size=NULL){
         progr = progressr::progressor(along=chunks, message=msg)
         ucell_scores = furrr::future_map_dfr(chunks, function(counts) {
             progr()
-            if (!is(counts, "dgCMatrix")) counts = as(counts, "dgCMatrix")
+            if (!is(counts, "CsparseMatrix")) counts = as(counts, "CsparseMatrix")
             
             # Calculate scores with UCell
             ucell = UCell:::calculate_Uscore(counts,
@@ -416,7 +416,7 @@ CalculateModuleScoreUCell = function(matrix, features, chunk_size=NULL){
         progr(type='finish')
     } else {
         # Convert to sparse matrix
-        if (!is(matrix, "dgCMatrix")) matrix = as(matrix, "dgCMatrix")
+        if (!is(matrix, "CsparseMatrix")) matrix = as(matrix, "CsparseMatrix")
         
         # Calculate scores with UCell
         ucell_scores = UCell:::calculate_Uscore(matrix,
@@ -613,8 +613,8 @@ NormalizeDataScran = function(sc, assay=NULL, layer="counts", save="data", chunk
       progr = progressr::progressor(along=chunks, message=msg)
       size_factors = furrr::future_map(chunks, function(counts) {
         progr()
-        # Convert to dgCMatrix and create
-        if (!is(data, "dgCMatrix")) counts = as(counts, "dgCMatrix")
+        # Convert to CsparseMatrix and create
+        if (!is(data, "CsparseMatrix")) counts = as(counts, "CsparseMatrix")
       
         # Convert to SingleCellExperiment, cluster and compute size factors per cluster
         # Note: These are already centered
@@ -627,9 +627,9 @@ NormalizeDataScran = function(sc, assay=NULL, layer="counts", save="data", chunk
       size_factors = purrr::flatten(size_factors) %>% unlist()
       progr(type='finish')
     } else {
-      # Convert to dgCMatrix and create
+      # Convert to CsparseMatrix and create
       counts = SeuratObject::LayerData(sc[[assay]], layer=l, fast=NA)
-      if (!is(counts, "dgCMatrix")) counts = as(counts, "dgCMatrix")
+      if (!is(counts, "CsparseMatrix")) counts = as(counts, "CsparseMatrix")
       
       # Convert to SingleCellExperiment, cluster and compute size factors per cluster
       # Note: These are already centered
@@ -681,9 +681,9 @@ FindVariableFeaturesScran = function(sc, assay=NULL, nfeatures=2000, combined=TR
     data = purrr::map(layers, function(l) {
       dt = SeuratObject::LayerData(sc, assay=assay, layer=l)
       
-      # Convert to dgCMatrix matrix
-      if (!is(dt, "dgCMatrix")) {
-        dt = as(dt, "dgCMatrix")
+      # Convert to CsparseMatrix matrix
+      if (!is(dt, "CsparseMatrix")) {
+        dt = as(dt, "CsparseMatrix")
       }
       return(dt)
     })
@@ -719,9 +719,9 @@ FindVariableFeaturesScran = function(sc, assay=NULL, nfeatures=2000, combined=TR
     hvf_info_lst = purrr::map(layers, function(l) {
       data = SeuratObject::LayerData(sc, assay=assay, layer=l)
       
-      # Convert to dgCMatrix matrix
-      if (!is(data, "dgCMatrix")) {
-        data = as(data, "dgCMatrix")
+      # Convert to CsparseMatrix matrix
+      if (!is(data, "CsparseMatrix")) {
+        data = as(data, "CsparseMatrix")
       }
       
       # Find highly variable genes with scran
@@ -1064,8 +1064,8 @@ scVIIntegration_Fixed = function (object, groups = NULL, features = NULL, layers
   batches <- SeuratWrappers:::.FindBatches(object, layers=layers)
   object <- JoinLayers(object = object, layers="counts")
   
-  # BUG/FIX - AP: If on-disk matrices are used (with BPCells), convert to dgCMatrix first
-  counts_matrix <- as(t(SeuratObject::LayerData(object, layer="counts")[features, ]), "dgCMatrix")
+  # BUG/FIX - AP: If on-disk matrices are used (with BPCells), convert to CsparseMatrix first
+  counts_matrix <- as(t(SeuratObject::LayerData(object, layer="counts")[features, ]), "CsparseMatrix")
   adata <- sc$AnnData(X = scipy$sparse$csr_matrix(counts_matrix), obs = batches, var = object[[]][features,])
   #
   

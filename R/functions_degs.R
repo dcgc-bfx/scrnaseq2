@@ -669,7 +669,7 @@ PrepareDegContrast = function(sc, contrast, cast_to_sparse=FALSE) {
         # If requested, cast on-disk matrices to in-memory sparse matrices. Improves performance but may result in much higher memory usage
         #if (cast_to_sparse) {
         #  for(l in SeuratObject::Layers(assay_obj)) {
-        #    SeuratObject::LayerData(assay_obj, layer=l) = as(SeuratObject::LayerData(assay_obj, layer=l), "dgCMatrix")
+        #    SeuratObject::LayerData(assay_obj, layer=l) = as(SeuratObject::LayerData(assay_obj, layer=l), "CsparseMatrix")
         #  }
         #}
         
@@ -701,7 +701,7 @@ PrepareDegContrast = function(sc, contrast, cast_to_sparse=FALSE) {
 
         # Create new assay object with reduction data
         assay_obj = SeuratObject::CreateAssay5Object(counts=SeuratObject::Embeddings(reduction) %>% 
-                                                       as("dgCMatrix") %>% 
+                                                       as("CsparseMatrix") %>% 
                                                        t())
         
         # Add dummy feature metadata
@@ -733,7 +733,7 @@ PrepareDegContrast = function(sc, contrast, cast_to_sparse=FALSE) {
         }
         
         # Create new assay object (cannot have Seurat without one)
-        assay_obj = SeuratObject::CreateAssay5Object(counts=metadata %>% as("dgCMatrix"))
+        assay_obj = SeuratObject::CreateAssay5Object(counts=metadata %>% as("CsparseMatrix"))
         
         # Add dummy feature metadata
         feature_metadata = data.frame(feature_id=rownames(assay_obj), 
@@ -954,7 +954,7 @@ PrepareCompositionalContrast = function(sc, contrast) {
     # Create minimal counts table without data
     counts = Matrix::Matrix(0, nrow=2, ncol=length(barcodes), sparse=TRUE, 
                             dimnames=list(c("-dummy1-", "-dummy2-"), barcodes)) %>% 
-      as("dgCMatrix")
+      as("CsparseMatrix")
     assay_obj = SeuratObject::CreateAssay5Object(counts)
   } else if (contrast[["test"]] %in% c("miloR")) {
     # Get counts from assay
@@ -1099,16 +1099,16 @@ DegsRunTest = function(contrast) {
     # Name of contrast
     name = contrast[["name"]]
     
-    # If data is stored as IterableMatrix (on-disk via BPCells), convert to in-memory dgCMatrix unless test is wilcox
+    # If data is stored as IterableMatrix (on-disk via BPCells), convert to in-memory CsparseMatrix unless test is wilcox
     # This is because all other tests in FindMarkers do not support IterableMatrix
     if (contrast[["test"]] != "wilcox") {
       if ("counts" %in% SeuratObject::Layers(contrast[["sc_subset"]])) {
           SeuratObject::LayerData(contrast[["sc_subset"]], layer="counts") = SeuratObject::LayerData(contrast[["sc_subset"]], layer="counts") %>% 
-        as("dgCMatrix")
+        as("CsparseMatrix")
       }
       if ("data" %in% SeuratObject::Layers(contrast[["sc_subset"]])) {
         SeuratObject::LayerData(contrast[["sc_subset"]], layer="data") = SeuratObject::LayerData(contrast[["sc_subset"]], layer="data") %>% 
-          as("dgCMatrix")
+          as("CsparseMatrix")
       }
     }
     
@@ -1889,7 +1889,7 @@ DegsAvgDataPerIdentity = function(sc, genes, assay="RNA") {
         avg_per_id = mapply(function(id) { 
           id_cells = WhichCells(sc, idents=id)
           tmp_subset = LayerData(sc, assay=as, layer=sl, cells=id_cells , features=genes_unique)
-          tmp_subset_matrix = as(tmp_subset, "dgCMatrix")
+          tmp_subset_matrix = as(tmp_subset, "CsparseMatrix")
           if (sl=="data") {
             # This calculation is in accordance with what Seurat is doing
             id_avg = log2(Matrix::rowMeans(exp(tmp_subset_matrix)) + 1)[genes]

@@ -329,7 +329,7 @@ ReadCounts_mtx = function(mtx_directory, mtx_file_name="matrix.mtx.gz", transpos
   if (transpose) {
     counts_data = Matrix::t(counts_data)
   }
-  counts_data = as(counts_data, "dgCMatrix")
+  counts_data = as(counts_data, "CsparseMatrix")
   
   # Read barcodes file
   barcodes_data = readr::read_delim(file=file.path(mtx_directory, barcodes_file_name), col_names=barcodes_column_names, delim=delim, progress=FALSE, show_col_types=FALSE)
@@ -1262,24 +1262,24 @@ WriteCounts_MatrixDir = function(counts, path, overwrite=FALSE) {
     # Nothing to do
   } else if (is.matrix(counts)) {
     # Standard matrix - convert to sparse matrix
-    counts = as(counts, "dgCMatrix")
+    counts = as(counts, "CsparseMatrix")
   } else if(is(counts, "sparseMatrix")) {
-    # Sparse matrix - convert to dgCMatrix
-    if (!is(counts, "dgCMatrix")) {
-      counts = as(counts, "dgCMatrix")
+    # Sparse matrix - convert to CsparseMatrix
+    if (!is(counts, "CsparseMatrix")) {
+      counts = as(counts, "CsparseMatrix")
     }
   }else {
     # No matrix - try to convert to sparse matrix
-    counts = as(as.matrix(counts), "dgCMatrix")
+    counts = as(as.matrix(counts), "CsparseMatrix")
   }
   
-  # Sparse matrices in dgCMatrix format must be converted to BPCells internal format for better efficiency
-  if (is(counts, "dgCMatrix")) {
+  # Sparse matrices in CsparseMatrix format must be converted to BPCells internal format for better efficiency
+  if (is(counts, "CsparseMatrix")) {
     counts = as(counts, "IterableMatrix")
   }
   
   # Test if we have non-negative integers, then convert matrix from double to integer to save disk space (default is double)
-  vals = as(counts[1:min(1000, nrow(counts)), 1:min(1000, ncol(counts))], "dgCMatrix")
+  vals = as(counts[1:min(1000, nrow(counts)), 1:min(1000, ncol(counts))], "CsparseMatrix")
   if (all(vals >= 0) & all(vals == round(vals))) {
     counts = BPCells::convert_matrix_type(counts, type="uint32_t")
   }
@@ -1305,8 +1305,8 @@ WriteCounts_MatrixDir = function(counts, path, overwrite=FALSE) {
 #' @note AI-assisted documentation.
 WriteCounts_MatrixMarket = function(counts, path, overwrite=FALSE, barcode_data=NULL, feature_data=NULL) {
   if (!dir.exists(path) | overwrite==TRUE) {
-    if (!is(counts, "dgCMatrix")) {
-      counts = as(counts, "dgCMatrix")
+    if (!is(counts, "CsparseMatrix")) {
+      counts = as(counts, "CsparseMatrix")
     }
     
     # Create directory
@@ -2202,7 +2202,7 @@ ExportLoupe = function(sc, assay=NULL, categories=NULL, embeddings=NULL, barcode
   
   # Get counts of assay and convert to numeric matrix
   counts = SeuratObject::GetAssayData(sc, assay=assay, layer="counts")
-  counts = as(counts[, barcodes], "dgCMatrix")
+  counts = as(counts[, barcodes], "CsparseMatrix")
   
   # Replace NA with "NA" in barcode metadata
   # Convert character columns to factors

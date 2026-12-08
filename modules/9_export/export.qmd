@@ -388,7 +388,7 @@ if (export_cellxgene) {
   
   # Create a Seurat object with only the default assay and the old Seurat assay format (so that sceasy can convert to adata)
   layer_data = SeuratObject::GetAssayData(sc, assay=default_assay, layer="data")
-  layer_data = as(layer_data, "dgCMatrix")
+  layer_data = as(layer_data, "CsparseMatrix")
   adata = SeuratObject::CreateAssayObject(data=layer_data, assay=default_assay)
   adata = Seurat::CreateSeuratObject(adata, assay=default_assay)
   

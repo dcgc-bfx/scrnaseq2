@@ -639,7 +639,7 @@ It is also possible to store the raw and normalized count on disk and only load 
 
 ######################################################
 # If requested, write counts to matrix directory     #
-# else convert to in-memory matrix of type dgCMatrix #
+# else convert to in-memory matrix of type CsparseMatrix #
 ######################################################
 
 # - allows to analyse big datasets
@@ -671,7 +671,7 @@ for (i in seq(counts_lst)) {
                                                    overwrite=TRUE)
     } else {
       # Convert to in-memory matrix
-      counts_lst[[i]][[j]] = as(counts_lst[[i]][[j]], "dgCMatrix")
+      counts_lst[[i]][[j]] = as(counts_lst[[i]][[j]], "CsparseMatrix")
     }
     
     # Add attributes barcode_metadata and feature_metadata, as well as technology and assay

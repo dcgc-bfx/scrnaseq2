@@ -107,7 +107,7 @@ verbose = param("verbose")
 # - Seurat Core C++ functions (just sets the number of cores internally)
 # - the future framework (already spawns workers)
 # - the BiocParallel framework (just sets the number of cores internally)
-if (packageVersion("Seurat") >= "6.0.0") Seurat::setThreads(n=param("cores"), verbose=verbose)
+Seurat::setThreads(n=param("cores"), verbose=verbose)
 plan(multisession, workers=param("cores"))
 register(SnowParam(workers=param("cores"), type="SOCK", RNGseed=getOption("random_seed"))) 
 
@@ -487,7 +487,7 @@ if(normalization_method != "SCT" & !use_sketching) {
     normalized_layers = SeuratObject::Layers(sc, assay=default_assay, search="data")
     normalized_data = purrr::map(normalized_layers, function(n) {
       ldat = SeuratObject::LayerData(sc, layer=n, assay=default_assay, features=var_features)
-      ldat = as(ldat, "dgCMatrix")
+      ldat = as(ldat, "CsparseMatrix")
       return(ldat)
     })
     names(normalized_data) = normalized_layers

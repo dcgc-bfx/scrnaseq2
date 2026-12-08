@@ -149,7 +149,7 @@ if (on_disk_counts) {
       counts = BPCells::open_matrix_dir(file.path(on_disk_counts_path, assay))
 } else {
   # Convert to in-memory matrix
-  counts = as(counts, "dgCMatrix")
+  counts = as(counts, "CsparseMatrix")
 }
 ```
 
@@ -234,7 +234,7 @@ cluster = Seurat::Idents(sc)
 
 # Run scDblFinder
 idx = which(rownames(counts) %in% SeuratObject::Features(sc))
-scdblfinder = scDblFinder(sce=as(counts[idx, ], "dgCMatrix"),
+scdblfinder = scDblFinder(sce=as(counts[idx, ], "CsparseMatrix"),
                           clusters=cluster,
                           knownDoublets=known_multiplets,
                           knownUse="positive",
