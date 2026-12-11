@@ -257,7 +257,7 @@ if (!have_cellcyle_scores) CalloutBox(x="All cell cycle scores are zero and cell
 # Get symbol for MKI67 (G2M phase) and PCNA (S phase) from the gene lists for cell cycle
 # Note: the names of the list values correspond to the human gene symbols and the values to the species-specific gene symbols
 seurat_g2m_genes = ScLists(sc, lists_slot="gene_lists", list="CC_G2M_phase")
-idx = match("MKI67", names(seurat_g2m_genes))
+idx = match("MKI67", toupper(seurat_g2m_genes))
 if (!is.na(idx)) {
   mki67 = seurat_g2m_genes[[idx[1]]]
 } else {
@@ -266,7 +266,7 @@ if (!is.na(idx)) {
 }
 
 seurat_s_genes = ScLists(sc, lists_slot="gene_lists", list="CC_S_phase")
-idx = match("PCNA", names(seurat_s_genes))
+idx = match("PCNA", toupper(seurat_s_genes))
 if (!is.na(idx)) {
   pcna = seurat_s_genes[[idx[1]]]
 } else {
