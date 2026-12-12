@@ -89,7 +89,6 @@ module_dir = params$module_dir
 ```{r}
 #| label: dimensionality_reduction_rna_preparation
 
-# CODE
 # Source general configurations (always)
 source("R/general_configuration.R")
 

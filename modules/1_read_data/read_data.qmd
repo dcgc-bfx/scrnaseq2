@@ -104,8 +104,6 @@ module_dir = params$module_dir
 ```{r}
 #| label: read_data_preparation
 
-# CODE
-# Working directory is automatically back to scrnaseq2 at this point
 # Source general configurations (always)
 source("R/general_configuration.R")
 
