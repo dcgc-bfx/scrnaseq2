@@ -420,6 +420,7 @@ species = gsub("_", " ", stringr::str_to_title(param("species")))
 species_tibble = msigdbr_species()
 ora_up_results = list()
 
+if (any(species_tibble$species_name == species)) {
   geneset_msigdb = msigdbr(species=species, category="C8")
   term2gene = geneset_msigdb %>% 
     dplyr::select(gs_name, gene_symbol) %>% 
