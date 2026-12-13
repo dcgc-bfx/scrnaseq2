@@ -2389,8 +2389,10 @@ ExportXeniumExplorer = function(sc, assay=NULL, categories=NULL, barcodes=NULL, 
     
     # Now switch to python via reticulate
     # zarr_module is used to access the python module zarr, numpy_module ...
-    zarr_module = import("zarr")
-    numpy_module = import("numpy")
+    py_require("zarr")
+    zarr_module = import("zarr", convert=FALSE)
+    py_require("numpy")
+    numpy_module = import("numpy", convert=FALSE)
     
     # Create a zarr store file
     zarr_store = zarr_module$ZipStore(file.path(output_dir, smp, "analysis.zarr.zip"), mode="w")

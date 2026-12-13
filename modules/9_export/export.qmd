@@ -427,12 +427,14 @@ if (export_cellxgene) {
   # sceasy::convertFormat does not work anymore so we run its code here directly
   main_layer = "data"
   X = Seurat::GetAssayData(object=adata, assay=default_assay, layer=main_layer)
-  obs = sceasy:::.regularise_df(adata@meta.data, drop_single_values=FALSE)
-  var = sceasy:::.regularise_df(Seurat::GetAssay(adata, assay=default_assay)@meta.features, drop_single_values=FALSE)
+  obs = as.data.frame(adata@meta.data)
+  var = Seurat::GetAssay(adata, assay=default_assay)@meta.features
+  var = as.data.frame(var)
   reductions = names(adata@reductions) 
   obsm = purrr::map(reductions, function(name) as.matrix(Seurat::Embeddings(adata, reduction=name)))
   names(obsm) = paste0("X_", tolower(reductions))
-  anndata = reticulate::import("anndata", convert = FALSE)
+  py_require("anndata")
+  anndata = reticulate::import("anndata", convert=FALSE)
   adata = anndata$AnnData(X = Matrix::t(X), obs=obs, var=var, obsm=obsm, layers=NULL)
   adata$uns = reticulate::dict(colour_lists)
   adata$write(file.path(module_dir, "results", "export_cellxgene", "cellxgene.h5ad"))

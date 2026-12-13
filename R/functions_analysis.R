@@ -589,6 +589,7 @@ NormalizeDataScran = function(sc, assay=NULL, layer="counts", save="data", chunk
   if (length(save) != length(layers)) {
     save = make.unique(names=gsub(pattern=olayers, replacement=save, x=layers))
   }
+  SeuratObject::Misc(sc[[assay]], slot="scran_sizefactors") = list()
   
   for (i in seq_along(layers)) {
     l = layers[i]
@@ -620,7 +621,7 @@ NormalizeDataScran = function(sc, assay=NULL, layer="counts", save="data", chunk
         # Note: These are already centered
         counts = SingleCellExperiment::SingleCellExperiment(list(counts=counts))
         clusters = scran::quickCluster(counts, min.size=100)
-        sf = scuttle::pooledSizeFactors(counts, clusters=clusters)
+        sf = scran::calculateSumFactors(counts, clusters=clusters)
         sf = setNames(sf, colnames(counts))
         return(sf)
       }, .options = furrr::furrr_options(seed=getOption("random_seed")))
@@ -635,7 +636,7 @@ NormalizeDataScran = function(sc, assay=NULL, layer="counts", save="data", chunk
       # Note: These are already centered
       counts = SingleCellExperiment::SingleCellExperiment(list(counts=counts))
       clusters = scran::quickCluster(counts, min.size=100)
-      size_factors = scuttle::pooledSizeFactors(counts, clusters=clusters)
+      size_factors = scran::calculateSumFactors(counts, clusters=clusters)
       size_factors = setNames(size_factors, colnames(counts))
     }
     
@@ -647,7 +648,7 @@ NormalizeDataScran = function(sc, assay=NULL, layer="counts", save="data", chunk
               layer=save[i], 
               features=SeuratObject::Features(sc[[assay]], layer=l),
               cells=SeuratObject::Cells(sc[[assay]], layer=l)) = counts
-    
+    SeuratObject::Misc(sc[[assay]], slot="scran_sizefactors")[[save[i]]] = size_factors
   }
   
   # Log command
@@ -969,7 +970,9 @@ IntegrateLayersWrapper = function(sc, integration_method, assay=NULL, orig_reduc
   }
   
   # Normalization method argument
-  if (!"normalization.method" %in% names(additional_args)) additional_args[["normalization.method"]] = ifelse(grepl(pattern="sct", x=assay), "SCT", "LogNormalize")
+  if (!"normalization.method" %in% names(additional_args)) {
+    if (integration_method != "FastMNNIntegration") additional_args[["normalization.method"]] = ifelse(grepl(pattern="sct", x=assay), "SCT", "LogNormalize")
+  }
   
   # Additional suffix for name or new reduction
   if (!is.null(new_reduct_suffix)) {
@@ -1049,8 +1052,8 @@ scVIIntegration_Fixed = function (object, groups = NULL, features = NULL, layers
 {
   # BUG/FIX - AP: Only use conda environment if specified
   if (!is.null(conda_env)) reticulate::use_condaenv(conda_env, required = TRUE)
-  #
   
+  # Import required Python modules
   sc <- reticulate::import("scanpy", convert = FALSE)
   scvi <- reticulate::import("scvi", convert = FALSE)
   anndata <- reticulate::import("anndata", convert = FALSE)
@@ -1061,13 +1064,20 @@ scVIIntegration_Fixed = function (object, groups = NULL, features = NULL, layers
   else {
     max_epochs <- as.integer(max_epochs)
   }
-  batches <- SeuratWrappers:::.FindBatches(object, layers=layers)
-  object <- JoinLayers(object = object, layers="counts")
+  
+  # Define batches
+  if (inherits(object, what = "SCTAssay")) {
+    batches <- SeuratWrappers:::.FindSCTBatches(object)
+  } else {
+    batches <- SeuratWrappers:::.FindBatches(object, layers = layers)
+    object <- JoinLayers(object = object, layers = "counts")
+  }
   
   # BUG/FIX - AP: If on-disk matrices are used (with BPCells), convert to CsparseMatrix first
   counts_matrix <- as(t(SeuratObject::LayerData(object, layer="counts")[features, ]), "CsparseMatrix")
-  adata <- sc$AnnData(X = scipy$sparse$csr_matrix(counts_matrix), obs = batches, var = object[[]][features,])
-  #
+  adata <- sc$AnnData(X = scipy$sparse$csr_matrix(counts_matrix), 
+                      obs = batches, 
+                      var = object[[]][features,])
   
   # Set number of workers and batch size
   num_workers <- future::nbrOfWorkers()
@@ -1075,10 +1085,17 @@ scVIIntegration_Fixed = function (object, groups = NULL, features = NULL, layers
   scvi$settings$num_threads <- as.integer(num_workers)
   scvi$settings$batch_size <- as.integer(512)
   
+  # Set up scvi
   scvi$model$SCVI$setup_anndata(adata, batch_key = "batch")
-  model <- scvi$model$SCVI(adata = adata, n_latent = as.integer(x = ndims), 
-                           n_layers = as.integer(x = nlayers), gene_likelihood = gene_likelihood)
+  
+  # Initialize and train the model
+  model <- scvi$model$SCVI(adata = adata, 
+                           n_latent = as.integer(x = ndims), 
+                           n_layers = as.integer(x = nlayers), 
+                           gene_likelihood = gene_likelihood)
   model$train(max_epochs = max_epochs)
+  
+  # Extract latent representation
   latent <- model$get_latent_representation()
   latent <- as.matrix(latent)
   rownames(latent) <- reticulate::py_to_r(adata$obs$index$values)

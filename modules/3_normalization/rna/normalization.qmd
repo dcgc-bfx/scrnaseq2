@@ -300,6 +300,8 @@ if (normalization_method == "lognorm") {
                      save=layer_data)
   
   CalloutBox("No normalization/transformation was applied.", type="note")
+} else {
+  stop(FormatString("Normalization method {normalization_method} is not supported. Please check the parameter 'normalization_method'."))
 }
 
 
